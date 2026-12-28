@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeAlpha Data Visualization | Interactive Dashboard</title>
+<style>
+  :root {
+    --bg: #0b0f19;
+    --surface: #131a2a;
+    --surface-2: #1b2438;
+    --border: #27334d;
+    --text: #e6edf7;
+    --muted: #93a4c3;
+    --accent: #38bdf8;
+    --accent-2: #a855f7;
+    --pos: #22c55e;
+    --warn: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: radial-gradient(circle at top left, #1c1b3a 0%, var(--bg) 55%);
+    color: var(--text); line-height: 1.5; min-height: 100vh; padding: 24px 16px 48px;
+  }
+  .container { max-width: 1160px; margin: 0 auto; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px 24px; margin-bottom: 20px;
+  }
+  h1 { font-size: 1.65rem; font-weight: 700; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+  .gh-btn {
+    text-decoration: none; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #06101f; font-weight: 600; font-size: 0.9rem; padding: 10px 16px; border-radius: 10px;
+  }
+  .notice {
+    background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 12px; padding: 12px 16px; font-size: 0.88rem; color: #cceeff; margin-bottom: 20px;
+  }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; margin-bottom: 20px;
+  }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  button.primary {
+    background: var(--accent); color: #071222; border: none; padding: 9px 15px; border-radius: 9px; font-weight: 600; cursor: pointer; font-size: 0.88rem;
+  }
+  button.secondary {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border); padding: 9px 14px; border-radius: 9px; font-weight: 500; cursor: pointer; font-size: 0.86rem;
+  }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  select {
+    background: #0d1322; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 0.85rem;
+  }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+  @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+  .kpi .lbl { font-size: 0.8rem; color: var(--muted); }
+  .kpi .val { font-size: 1.55rem; font-weight: 700; margin-top: 4px; }
+  .charts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-bottom: 20px; }
+  @media (max-width: 860px) { .charts { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+  .card h2 { font-size: 1.05rem; margin-bottom: 12px; color: var(--text); }
+  .insights ul { list-style: none; display: grid; gap: 8px; margin-top: 8px; }
+  .insights li { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 0.88rem; color: #dbe7f8; }
+  .tag { display: inline-block; font-size: 0.76rem; padding: 2px 8px; border-radius: 999px; background: rgba(168,85,247,0.18); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.4); margin-left: 8px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>CodeAlpha Data Visualization</h1>
+      <div class="subtitle">CodeAlpha Data Analytics Internship (M1) | Task 3 — Data Visualization &amp; Storytelling on E-Commerce Clothing Reviews</div>
+    </div>
+    <a class="gh-btn" href="https://github.com/RohitxPrajapati/CodeAlpha_DataVisualization" target="_blank" rel="noopener">View Source on GitHub</a>
+  </header>
+
+  <div class="notice" id="dataBanner">
+    <strong>Dataset Mode:</strong> <span id="modeLabel">Sample Preview Data (upload your CSV for full dataset)</span>. No pre-generated <code>.png</code> charts are committed on <code>main</code>; all charts below are rendered live in your browser from the active dataset.
+  </div>
+
+  <div class="toolbar">
+    <div class="btn-group">
+      <button class="primary" onclick="loadSample()">Load Sample Preview Data</button>
+      <input type="file" id="csvInput" accept=".csv" onchange="handleCSV(event)" style="font-size:0.82rem; color:var(--muted);">
+      <button class="secondary" onclick="exportCSV()">Export Filtered Summary (.csv)</button>
+    </div>
+    <div class="filters">
+      <select id="fDept" onchange="applyFilters()"><option value="ALL">All Departments</option></select>
+      <select id="fRate" onchange="applyFilters()">
+        <option value="ALL">All Ratings</option>
+        <option value="5">5 Stars</option><option value="4">4 Stars</option>
+        <option value="3">3 Stars</option><option value="2">2 Stars</option><option value="1">1 Star</option>
+      </select>
+      <select id="fRec" onchange="applyFilters()">
+        <option value="ALL">All Recommendations</option>
+        <option value="1">Recommended (1)</option>
+        <option value="0">Not Recommended (0)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="lbl">Filtered Records</div><div class="val" id="kCount">0</div></div>
+    <div class="kpi"><div class="lbl">Average Star Rating</div><div class="val" id="kAvgRate" style="color:var(--warn);">0.00</div></div>
+    <div class="kpi"><div class="lbl">Recommendation Rate</div><div class="val" id="kRecRate" style="color:var(--pos);">0%</div></div>
+    <div class="kpi"><div class="lbl">Average Reviewer Age</div><div class="val" id="kAvgAge" style="color:var(--accent);">0.0</div></div>
+  </div>
+
+  <div class="charts">
+    <div class="card"><h2>1. Star Rating Distribution</h2><div id="chartRating"></div></div>
+    <div class="card"><h2>2. Recommendation Rate by Department (%)</h2><div id="chartDept"></div></div>
+    <div class="card"><h2>3. Reviewer Age Distribution</h2><div id="chartAge"></div></div>
+    <div class="card"><h2>4. Top Clothing Classes (Volume)</h2><div id="chartClass"></div></div>
+  </div>
+
+  <div class="card insights">
+    <h2>Storytelling Insights <span class="tag" id="insightTag">Sample Preview</span></h2>
+    <ul id="insightList"></ul>
+  </div>
+</div>
+
+<script>
+const SAMPLE_ROWS = [
+  { Age: 33, Rating: 5, Recommended: 1, Division: "General", Department: "Dresses", Class: "Dresses" },
+  { Age: 28, Rating: 5, Recommended: 1, Division: "General", Department: "Tops", Class: "Blouses" },
+  { Age: 42, Rating: 4, Recommended: 1, Division: "General Petite", Department: "Tops", Class: "Knits" },
+  { Age: 35, Rating: 2, Recommended: 0, Division: "General", Department: "Dresses", Class: "Dresses" },
+  { Age: 51, Rating: 5, Recommended: 1, Division: "Initmates", Department: "Intimate", Class: "Lounge" },
+  { Age: 24, Rating: 3, Recommended: 0, Division: "General", Department: "Bottoms", Class: "Pants" },
+  { Age: 39, Rating: 5, Recommended: 1, Division: "General Petite", Department: "Jackets", Class: "Jackets" },
+  { Age: 46, Rating: 4, Recommended: 1, Division: "General", Department: "Tops", Class: "Fine gauge" },
+  { Age: 31, Rating: 1, Recommended: 0, Division: "General", Department: "Trend", Class: "Trend" },
+  { Age: 57, Rating: 5, Recommended: 1, Division: "General", Department: "Bottoms", Class: "Skirts" },
+  { Age: 29, Rating: 4, Recommended: 1, Division: "General Petite", Department: "Dresses", Class: "Dresses" },
+  { Age: 37, Rating: 5, Recommended: 1, Division: "General", Department: "Tops", Class: "Sweaters" },
+  { Age: 44, Rating: 3, Recommended: 1, Division: "General", Department: "Bottoms", Class: "Jeans" },
+  { Age: 26, Rating: 2, Recommended: 0, Division: "General Petite", Department: "Tops", Class: "Blouses" },
+  { Age: 49, Rating: 5, Recommended: 1, Division: "General", Department: "Jackets", Class: "Outerwear" },
+  { Age: 34, Rating: 4, Recommended: 1, Division: "Initmates", Department: "Intimate", Class: "Sleep" }
+];
+
+let rawData = [];
+let filteredData = [];
+let isSample = true;
+
+function populateDepts() {
+  const depts = [...new Set(rawData.map(r => r.Department).filter(Boolean))].sort();
+  const sel = document.getElementById("fDept");
+  sel.innerHTML = '<option value="ALL">All Departments</option>' + depts.map(d => `<option value="${d}">${d}</option>`).join("");
+}
+
+function loadSample() {
+  rawData = SAMPLE_ROWS.slice();
+  isSample = true;
+  document.getElementById("modeLabel").textContent = "Sample Preview Data (upload your CSV for full dataset)";
+  document.getElementById("insightTag").textContent = "Sample Preview";
+  populateDepts();
+  applyFilters();
+}
+
+function parseCSVLine(line) {
+  const out = []; let cur = "", inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') inQ = !inQ;
+    else if (ch === ',' && !inQ) { out.push(cur.trim()); cur = ""; }
+    else cur += ch;
+  }
+  out.push(cur.trim());
+  return out;
+}
+
+function handleCSV(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const lines = ev.target.result.split(/\r?\n/).filter(Boolean);
+    if (lines.length < 2) return;
+    const hdr = parseCSVLine(lines[0]).map(h => h.toLowerCase());
+    const iAge = hdr.findIndex(h => h.includes("age"));
+    const iRate = hdr.findIndex(h => h.includes("rating"));
+    const iRec = hdr.findIndex(h => h.includes("recommended"));
+    const iDept = hdr.findIndex(h => h.includes("department"));
+    const iClass = hdr.findIndex(h => h.includes("class"));
+    const parsed = [];
+    for (let i = 1; i < lines.length; i++) {
+      const c = parseCSVLine(lines[i]);
+      const rating = Number(c[iRate]);
+      if (isNaN(rating)) continue;
+      parsed.push({
+        Age: Number(c[iAge]) || 35,
+        Rating: rating,
+        Recommended: Number(c[iRec]) ? 1 : 0,
+        Department: c[iDept] || "Unknown",
+        Class: c[iClass] || "Unknown"
+      });
+    }
+    if (!parsed.length) return;
+    rawData = parsed;
+    isSample = false;
+    document.getElementById("modeLabel").textContent = `Uploaded CSV (${file.name} — ${parsed.length} rows)`;
+    document.getElementById("insightTag").textContent = "Uploaded CSV";
+    populateDepts();
+    applyFilters();
+  };
+  reader.readAsText(file);
+}
+
+function applyFilters() {
+  const d = document.getElementById("fDept").value;
+  const r = document.getElementById("fRate").value;
+  const rec = document.getElementById("fRec").value;
+  filteredData = rawData.filter(row =>
+    (d === "ALL" || row.Department === d) &&
+    (r === "ALL" || String(row.Rating) === r) &&
+    (rec === "ALL" || String(row.Recommended) === rec)
+  );
+  render();
+}
+
+function hBarSVG(items, color, maxOverride) {
+  if (!items.length) return '<p style="color:var(--muted);font-size:0.85rem;">No matching records.</p>';
+  const maxV = maxOverride || Math.max(1, ...items.map(i => i.val));
+  const h = items.length * 32 + 12;
+  return `<svg viewBox="0 0 520 ${h}" width="100%" height="${h}">` +
+    items.map((it, idx) => {
+      const y = idx * 32 + 8;
+      const w = Math.max(2, Math.round((it.val / maxV) * 280));
+      return `<text x="6" y="${y+16}" fill="#93a4c3" font-size="12">${it.lbl.slice(0,16)}</text>
+              <rect x="135" y="${y+3}" width="${w}" height="18" rx="5" fill="${it.col || color}"/>
+              <text x="${143+w}" y="${y+16}" fill="#e6edf7" font-size="12">${it.text || it.val}</text>`;
+    }).join("") + `</svg>`;
+}
+
+function render() {
+  const n = filteredData.length;
+  const avgR = n ? filteredData.reduce((s,x)=>s+x.Rating,0)/n : 0;
+  const recR = n ? (filteredData.filter(x=>x.Recommended===1).length/n)*100 : 0;
+  const avgA = n ? filteredData.reduce((s,x)=>s+x.Age,0)/n : 0;
+  document.getElementById("kCount").textContent = n;
+  document.getElementById("kAvgRate").textContent = avgR.toFixed(2);
+  document.getElementById("kRecRate").textContent = recR.toFixed(1) + "%";
+  document.getElementById("kAvgAge").textContent = avgA.toFixed(1);
+
+  const rCounts = [5,4,3,2,1].map(star => {
+    const c = filteredData.filter(x => x.Rating === star).length;
+    const pct = n ? ((c/n)*100).toFixed(0) : 0;
+    return { lbl: star + " Stars", val: c, text: `${c} (${pct}%)`, col: star >= 4 ? "#22c55e" : star === 3 ? "#f59e0b" : "#ef4444" };
+  });
+  document.getElementById("chartRating").innerHTML = hBarSVG(rCounts, "#38bdf8");
+
+  const deptMap = {};
+  filteredData.forEach(x => {
+    if (!deptMap[x.Department]) deptMap[x.Department] = { tot: 0, rec: 0 };
+    deptMap[x.Department].tot++;
+    deptMap[x.Department].rec += x.Recommended;
+  });
+  const deptItems = Object.entries(deptMap).map(([k,v]) => {
+    const pct = Math.round((v.rec / v.tot) * 100);
+    return { lbl: k, val: pct, text: `${pct}% (n=${v.tot})` };
+  }).sort((a,b) => b.val - a.val);
+  document.getElementById("chartDept").innerHTML = hBarSVG(deptItems, "#a855f7", 100);
+
+  const bins = [
+    { lbl: "18-29", min: 18, max: 29 },
+    { lbl: "30-39", min: 30, max: 39 },
+    { lbl: "40-49", min: 40, max: 49 },
+    { lbl: "50-59", min: 50, max: 59 },
+    { lbl: "60+", min: 60, max: 120 }
+  ].map(b => {
+    const c = filteredData.filter(x => x.Age >= b.min && x.Age <= b.max).length;
+    return { lbl: b.lbl, val: c, text: String(c) };
+  });
+  document.getElementById("chartAge").innerHTML = hBarSVG(bins, "#38bdf8");
+
+  const clsMap = {};
+  filteredData.forEach(x => { clsMap[x.Class] = (clsMap[x.Class] || 0) + 1; });
+  const clsItems = Object.entries(clsMap).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v]) => ({ lbl: k, val: v, text: String(v) }));
+  document.getElementById("chartClass").innerHTML = hBarSVG(clsItems, "#22c55e");
+
+  const topDept = deptItems[0] ? `${deptItems[0].lbl} (${deptItems[0].val}% recommended)` : "N/A";
+  const topClass = clsItems[0] ? `${clsItems[0].lbl} (${clsItems[0].val} reviews)` : "N/A";
+  document.getElementById("insightList").innerHTML = `
+    <li><strong>Overall Sentiment:</strong> ${n} active records average <strong>${avgR.toFixed(2)} / 5.0</strong> stars with a <strong>${recR.toFixed(1)}%</strong> recommendation rate.</li>
+    <li><strong>Top Department:</strong> <strong>${topDept}</strong> leads recommendation share under current filters.</li>
+    <li><strong>Highest-Volume Category:</strong> <strong>${topClass}</strong> accounts for the largest share of filtered reviews.</li>
+    <li><strong>Full Python Pipeline:</strong> Run <code>data_visualization.py</code> locally to export all 7 publication-grade Matplotlib/Seaborn charts to <code>visuals/</code>.</li>
+  `;
+}
+
+function exportCSV() {
+  if (!filteredData.length) return;
+  const csv = ["Age,Rating,Recommended,Department,Class"].concat(
+    filteredData.map(r => `${r.Age},${r.Rating},${r.Recommended},"${r.Department}","${r.Class}"`)
+  ).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv"}));
+  a.download = "filtered_visualization_summary.csv";
+  a.click();
+}
+
+loadSample();
+</script>
+</body>
+</html>
